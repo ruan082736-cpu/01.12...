@@ -19,6 +19,7 @@ const App: React.FC = () => {
     if (trimmed && !ingredients.includes(trimmed)) {
       setIngredients(prev => [...prev, trimmed]);
       setInputValue('');
+      setError(null);
     }
   };
 
@@ -36,10 +37,21 @@ const App: React.FC = () => {
     setError(null);
     try {
       const data = await generateRecipes(ingredients, mealTime);
-      setRecipes(data.recipes);
-    } catch (err) {
-      setError("AI 셰프가 바쁜가 봐요. 잠시 후 다시 시도해주세요.");
-      console.error(err);
+      if (data.recipes && data.recipes.length > 0) {
+        setRecipes(data.recipes);
+      } else {
+        setError("적절한 레시피를 찾지 못했습니다. 재료를 더 추가해보세요.");
+      }
+    } catch (err: any) {
+      console.error("App layer error:", err);
+      // 구체적인 오류 상황에 따른 메시지 분기
+      if (err.message.includes("API_KEY")) {
+        setError("API 키 설정이 올바르지 않습니다. 설정을 확인해주세요.");
+      } else if (err.message.includes("fetch")) {
+        setError("네트워크 연결이 불안정합니다. 인터넷 상태를 확인해주세요.");
+      } else {
+        setError(`AI 셰프 통신 오류: ${err.message || "잠시 후 다시 시도해주세요."}`);
+      }
     } finally {
       setLoading(false);
     }
@@ -64,7 +76,7 @@ const App: React.FC = () => {
         </div>
       </header>
 
-      {/* Hero / Input Section */}
+      {/* Main Content */}
       <main className="flex-grow max-w-6xl mx-auto w-full px-4 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           
@@ -146,8 +158,9 @@ const App: React.FC = () => {
             </button>
             
             {error && (
-              <div className="p-4 bg-red-50 border border-red-100 text-red-600 rounded-xl text-sm flex items-center">
-                <i className="fa-solid fa-circle-exclamation mr-2"></i> {error}
+              <div className="p-4 bg-red-50 border border-red-100 text-red-600 rounded-xl text-sm flex items-start">
+                <i className="fa-solid fa-circle-exclamation mt-0.5 mr-2 shrink-0"></i>
+                <span>{error}</span>
               </div>
             )}
           </div>
@@ -160,9 +173,12 @@ const App: React.FC = () => {
                   <h2 className="text-2xl font-bold text-gray-800">
                     AI가 추천하는 <span className="text-orange-500">{mealTime}</span> 메뉴
                   </h2>
-                  <span className="text-sm text-gray-500 font-medium bg-gray-100 px-3 py-1 rounded-full">
-                    3가지 제안됨
-                  </span>
+                  <button 
+                    onClick={() => setRecipes([])}
+                    className="text-xs text-gray-400 hover:text-gray-600 underline"
+                  >
+                    결과 지우기
+                  </button>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   {recipes.map(recipe => (
@@ -191,18 +207,12 @@ const App: React.FC = () => {
                 </div>
                 <h3 className="text-xl font-bold text-gray-800 mb-2">최적의 레시피를 조합하는 중입니다...</h3>
                 <p className="text-gray-500">잠시만 기다려주세요!</p>
-                <div className="mt-8 space-y-2 w-full max-w-md">
-                   <div className="h-3 w-full bg-gray-100 rounded-full overflow-hidden">
-                     <div className="h-full bg-orange-400 animate-[loading_2s_ease-in-out_infinite]" style={{width: '30%'}}></div>
-                   </div>
-                </div>
               </div>
             )}
           </div>
         </div>
       </main>
 
-      {/* Footer */}
       <footer className="bg-white border-t border-gray-100 py-8 mt-12">
         <div className="max-w-6xl mx-auto px-4 text-center">
           <p className="text-gray-400 text-sm">
@@ -210,14 +220,6 @@ const App: React.FC = () => {
           </p>
         </div>
       </footer>
-      
-      <style>{`
-        @keyframes loading {
-          0% { transform: translateX(-100%); width: 30%; }
-          50% { width: 60%; }
-          100% { transform: translateX(400%); width: 30%; }
-        }
-      `}</style>
     </div>
   );
 };
