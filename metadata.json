@@ -1,0 +1,5 @@
+{
+  "name": "Copy of 나의 냉장고 셰프 (My Fridge Chef)",
+  "description": "냉장고 속 남은 재료와 식사 시간을 입력하면 Gemini AI가 딱 맞는 3가지 맞춤 레시피를 제안해주는 스마트 요리 가이드입니다.",
+  "requestFramePermissions": []
+}
